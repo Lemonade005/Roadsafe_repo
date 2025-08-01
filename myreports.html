@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Reports | RoadSafe</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        .report-card {
+            transition: all 0.3s;
+        }
+        .report-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .condition-critical {
+            border-left: 5px solid #dc3545;
+        }
+        .condition-moderate {
+            border-left: 5px solid #ffc107;
+        }
+        .condition-good {
+            border-left: 5px solid #28a745;
+        }
+        .navbar-brand {
+            font-weight: 700;
+        }
+        .status-badge {
+            font-size: 0.8rem;
+        }
+        .action-buttons .btn {
+            font-size: 0.8rem;
+            padding: 0.25rem 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="#">RoadSafe</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="index.html">Dashboard</a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#">My Reports</a>
+                    </li>
+                </ul>
+                <div class="d-flex">
+                    <!-- Profile dropdown -->
+                    <div class="dropdown" id="profileDropdown">
+                        <button class="btn btn-light dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle me-1"></i> <span id="profileName">Profile</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><span class="dropdown-item-text" id="profileEmail"></span></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#"><i class="bi bi-person me-2"></i>Profile</a></li>
+                            <li><a class="dropdown-item" href="#"><i class="bi bi-gear me-2"></i>Settings</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#" id="logoutBtn"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>My Reports</h2>
+            <div>
+                <button class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> New Report
+                </button>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card border-primary">
+                    <div class="card-body text-center">
+                        <h3 class="text-primary">12</h3>
+                        <p class="text-muted mb-0">Total Reports</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card border-success">
+                    <div class="card-body text-center">
+                        <h3 class="text-success">8</h3>
+                        <p class="text-muted mb-0">Resolved</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card border-warning">
+                    <div class="card-body text-center">
+                        <h3 class="text-warning">3</h3>
+                        <p class="text-muted mb-0">In Progress</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card border-danger">
+                    <div class="card-body text-center">
+                        <h3 class="text-danger">1</h3>
+                        <p class="text-muted mb-0">Pending</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header bg-light">
+                <div class="row align-items-center">
+                    <div class="col-md-4">
+                        <h5 class="mb-0">Filter Reports</h5>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <select class="form-select form-select-sm" id="statusFilter">
+                                    <option value="all">All Statuses</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="in-progress">In Progress</option>
+                                    <option value="resolved">Resolved</option>
+                                    <option value="rejected">Rejected</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <select class="form-select form-select-sm" id="severityFilter">
+                                    <option value="all">All Severities</option>
+                                    <option value="low">Low</option>
+                                    <option value="medium">Medium</option>
+                                    <option value="high">High</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <select class="form-select form-select-sm" id="typeFilter">
+                                    <option value="all">All Types</option>
+                                    <option value="pothole">Pothole</option>
+                                    <option value="flooding">Flooding</option>
+                                    <option value="crack">Crack</option>
+                                    <option value="construction">Construction</option>
+                                    <option value="accident">Accident</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Report ID</th>
+                        <th>Title</th>
+                        <th>Type</th>
+                        <th>Severity</th>
+                        <th>Status</th>
+                        <th>Date Reported</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Dynamic rows will be inserted here -->
+                </tbody>
+            </table>
+        </div>
+
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center">
+                <li class="page-item disabled">
+                    <a class="page-link" href="#" tabindex="-1">Previous</a>
+                </li>
+                <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                <li class="page-item"><a class="page-link" href="#">2</a></li>
+                <li class="page-item"><a class="page-link" href="#">3</a></li>
+                <li class="page-item">
+                    <a class="page-link" href="#">Next</a>
+                </li>
+            </ul>
+        </nav>
+
+        <div class="row mt-5">
+            <h4 class="mb-3">Recent Activity</h4>
+            <div id="recentActivity" class="row">
+                <!-- Dynamic cards will be inserted here -->
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">Issue Distribution</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="issue-dist-item mb-2">
+                            <span class="text-danger fw-bold">0%</span> Potholes
+                        </div>
+                        <div class="issue-dist-item mb-2">
+                            <span class="text-warning fw-bold">0%</span> Flooding
+                        </div>
+                        <div class="issue-dist-item mb-2">
+                            <span class="text-success fw-bold">0%</span> Construction
+                        </div>
+                        <div class="issue-dist-item mb-2">
+                            <span class="text-primary fw-bold">0%</span> Cracks
+                        </div>
+                        <div class="issue-dist-item mb-2">
+                            <span class="text-secondary fw-bold">0%</span> Other
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted">
+                            <i class="bi bi-info-circle me-1"></i>None are the most reported issue
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-dark text-white py-4 mt-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4">
+                    <h5>RoadSafe</h5>
+                    <p>Helping communities report and track road conditions for quick and safer travels.</p>
+                </div>
+                <div class="col-md-4">
+                    <h5>Quick Links</h5>
+                    <ul class="list-unstyled">
+                        <li><a href="#" class="text-white">About Us</a></li>
+                        <li><a href="#" class="text-white">Contact</a></li>
+                        <li><a href="#" class="text-white">Privacy Policy</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h5>Download App</h5>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-outline-light btn-sm">
+                            <i class="bi bi-apple"></i> App Store
+                        </button>
+                        <button class="btn btn-outline-light btn-sm">
+                            <i class="bi bi-google-play"></i> Play Store
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <hr>
+            <div class="text-center">
+                <small>&copy; 2025 RoadSafe. All rights reserved.</small>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 1. Load reports from localStorage
+    let reports = [];
+    try {
+        reports = JSON.parse(localStorage.getItem('roadsafe_reports')) || [];
+    } catch (e) {
+        reports = [];
+    }
+
+    // 2. DOM references
+    const tbody = document.querySelector('table tbody');
+    const statusFilter = document.getElementById('statusFilter');
+    const severityFilter = document.getElementById('severityFilter');
+    const typeFilter = document.getElementById('typeFilter');
+    const recentActivityDiv = document.getElementById('recentActivity');
+
+    // 3. Render stat cards
+    function updateStats(filteredReports) {
+        const total = filteredReports.length;
+        const resolved = filteredReports.filter(r => (r.status || '').toLowerCase() === 'resolved').length;
+        const inProgress = filteredReports.filter(r => (r.status || '').toLowerCase().includes('progress')).length;
+        const pending = filteredReports.filter(r => (r.status || '').toLowerCase() === 'pending').length;
+
+        document.querySelector('.card.border-primary h3').textContent = total;
+        document.querySelector('.card.border-success h3').textContent = resolved;
+        document.querySelector('.card.border-warning h3').textContent = inProgress;
+        document.querySelector('.card.border-danger h3').textContent = pending;
+    }
+
+    // 4. Render table
+    function renderTable(filteredReports) {
+        tbody.innerHTML = '';
+        if (filteredReports.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">No reports found.</td></tr>`;
+            return;
+        }
+        filteredReports.slice().reverse().forEach((r, i) => {
+            // Severity badge
+            let sevBadge = `<span class="badge bg-success">Low</span>`;
+            if (r.severity === 'high') sevBadge = `<span class="badge bg-danger">High</span>`;
+            else if (r.severity === 'medium') sevBadge = `<span class="badge bg-warning text-dark">Medium</span>`;
+
+            // Status badge (default to Pending if missing)
+            let status = r.status || 'Pending';
+            let statusBadge = `<span class="badge bg-primary">Pending</span>`;
+            if (status.toLowerCase() === 'resolved') statusBadge = `<span class="badge bg-success">Resolved</span>`;
+            else if (status.toLowerCase().includes('progress')) statusBadge = `<span class="badge bg-warning text-dark">In Progress</span>`;
+            else if (status.toLowerCase() === 'rejected') statusBadge = `<span class="badge bg-danger">Rejected</span>`;
+
+            tbody.innerHTML += `
+            <tr>
+                <td>#RS-2025-${String(filteredReports.length - i).padStart(4, '0')}</td>
+                <td>${r.title || ''}</td>
+                <td>${r.type ? r.type.charAt(0).toUpperCase() + r.type.slice(1) : ''}</td>
+                <td>${sevBadge}</td>
+                <td>${statusBadge}</td>
+                <td>${r.time || ''}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary me-1"><i class="bi bi-eye"></i></button>
+                    <button class="btn btn-sm btn-outline-secondary me-1"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </td>
+            </tr>
+            `;
+        });
+    }
+
+    // 5. Render recent activity
+    function renderRecentActivity() {
+        const container = document.getElementById('recentActivity');
+        container.innerHTML = '';
+        // Show up to 8 most recent reports
+        reports.slice(-8).reverse().forEach(report => {
+            // Severity badge and card color
+            let sevBadge = `<span class="badge bg-success">Good</span>`;
+            let cardClass = 'condition-good';
+            if (report.severity === 'high') {
+                sevBadge = `<span class="badge bg-danger">Critical</span>`;
+                cardClass = 'condition-critical';
+            } else if (report.severity === 'medium') {
+                sevBadge = `<span class="badge bg-warning text-dark">Moderate</span>`;
+                cardClass = 'condition-moderate';
+            }
+
+            // Use report.image if available, else a placeholder
+            const imgSrc = report.image || 'https://via.placeholder.com/150x100?text=No+Image';
+
+            container.innerHTML += `
+            <div class="col-md-3 mb-3">
+                <div class="card report-card ${cardClass} h-100">
+                    <img src="${imgSrc}" class="card-img-top" style="height:100px;object-fit:cover;" alt="Report image">
+                    <div class="card-body p-2">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            ${sevBadge}
+                            <small class="text-muted">${report.time || ''}</small>
+                        </div>
+                        <h6 class="card-title mb-1" style="font-size:1rem;">${report.title || ''}</h6>
+                        <p class="card-text mb-1" style="font-size:0.9rem;">${report.location || ''}</p>
+                    </div>
+                </div>
+            </div>
+            `;
+        });
+    }
+
+    // 6. Render issue distribution
+    function renderIssueDistribution() {
+        // Count types
+        const typeCounts = {};
+        reports.forEach(r => {
+            typeCounts[r.type] = (typeCounts[r.type] || 0) + 1;
+        });
+        const total = reports.length;
+        // Update the DOM for each type
+        const distItems = [
+            { type: 'pothole', selector: '.issue-dist-item .text-danger .fw-bold' },
+            { type: 'flooding', selector: '.issue-dist-item .text-warning .fw-bold' },
+            { type: 'construction', selector: '.issue-dist-item .text-success .fw-bold' },
+            { type: 'crack', selector: '.issue-dist-item .text-primary .fw-bold' },
+            { type: 'other', selector: '.issue-dist-item .text-secondary .fw-bold' }
+        ];
+        distItems.forEach(item => {
+            const percent = total ? Math.round((typeCounts[item.type] || 0) / total * 100) : 0;
+            const el = document.querySelector(item.selector);
+            if (el) el.textContent = percent + '%';
+        });
+
+        // Update the "most reported issue" label
+        let mostType = 'None';
+        let mostCount = 0;
+        Object.entries(typeCounts).forEach(([type, count]) => {
+            if (count > mostCount) {
+                mostType = type.charAt(0).toUpperCase() + type.slice(1);
+                mostCount = count;
+            }
+        });
+        document.querySelector('.card-body small.text-muted').innerHTML =
+            `<i class="bi bi-info-circle me-1"></i>${mostType} are the most reported issue`;
+    }
+
+    // 7. Filtering logic
+    function filterReports() {
+        let filtered = reports;
+        if (statusFilter.value !== 'all') {
+            filtered = filtered.filter(r => (r.status || 'pending').toLowerCase() === statusFilter.value);
+        }
+        if (severityFilter.value !== 'all') {
+            filtered = filtered.filter(r => (r.severity || 'low').toLowerCase() === severityFilter.value);
+        }
+        if (typeFilter.value !== 'all') {
+            filtered = filtered.filter(r => (r.type || '').toLowerCase() === typeFilter.value);
+        }
+        updateStats(filtered);
+        renderTable(filtered);
+    }
+
+    // USER PROFILE LOGIC
+    const user = JSON.parse(localStorage.getItem('roadsafe_user'));
+    if (user && user.username) {
+        document.getElementById('profileName').textContent = user.username;
+        document.getElementById('profileEmail').textContent = user.email || '';
+    } else {
+        // If not logged in, redirect to login/signup page
+        window.location.href = 'signup.html'; // or your login page
+    }
+
+    // Logout handler
+    document.getElementById('logoutBtn').addEventListener('click', function(e) {
+        e.preventDefault();
+        localStorage.removeItem('roadsafe_user');
+        window.location.href = 'signup.html'; // or your login/signup page
+    });
+
+    // 8. Initial render (show all reports)
+    updateStats(reports);
+    renderTable(reports);
+    renderRecentActivity();
+    renderIssueDistribution();
+
+    // 9. Add event listeners to filters
+    [statusFilter, severityFilter, typeFilter].forEach(filter => {
+        filter.addEventListener('change', filterReports);
+    });
+});
+
+// Example login handler
+document.getElementById('loginForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const username = document.getElementById('username').value.trim();
+    const email = document.getElementById('email').value.trim();
+
+    // Save credentials to localStorage
+    localStorage.setItem('roadsafe_user', JSON.stringify({
+        username: username,
+        email: email
+    }));
+
+    // If admin, redirect to admin.html
+    if (username.toLowerCase() === 'admin' || email.toLowerCase() === 'admin@roadsafe.com') {
+        window.location.href = 'admin.html';
+    } else {
+        window.location.href = 'myreports.html';
+    }
+});
+    </script>
+</body>
+</html>

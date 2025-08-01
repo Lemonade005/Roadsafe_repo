@@ -1,0 +1,4 @@
+localStorage.setItem('roadsafe_user', JSON.stringify({
+    username: 'JaneDoe',
+    email: 'piusmwangi05@gmail.com'
+}));

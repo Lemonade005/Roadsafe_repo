@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RoadSafe - Modern Road Condition Reporting System</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <!-- Animate.css -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --secondary-color: #3f37c9;
+            --accent-color: #4cc9f0;
+            --dark-color: #212529;
+            --light-color: #f8f9fa;
+            --danger-color: #ef233c;
+            --warning-color: #ffbe0b;
+            --success-color: #38b000;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+        }
+        
+        .navbar {
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        }
+        
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: white !important;
+        }
+        
+        .nav-link {
+            color: rgba(255,255,255,0.85) !important;
+            font-weight: 500;
+        }
+        
+        .nav-link:hover, .nav-link.active {
+            color: white !important;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--secondary-color);
+            border-color: var(--secondary-color);
+        }
+        
+        .btn-outline-light:hover {
+            color: var(--dark-color) !important;
+        }
+        
+        #map {
+            height: 500px;
+            width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            z-index: 1;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border-bottom: none;
+        }
+        
+        .report-card {
+            position: relative;
+        }
+        
+        .condition-critical {
+            border-left: 5px solid var(--danger-color);
+        }
+        
+        .condition-moderate {
+            border-left: 5px solid var(--warning-color);
+        }
+        
+        .condition-good {
+            border-left: 5px solid var(--success-color);
+        }
+        
+        .badge {
+            font-weight: 500;
+            padding: 0.35em 0.65em;
+        }
+        
+        .bg-danger {
+            background-color: var(--danger-color) !important;
+        }
+        
+        .bg-warning {
+            background-color: var(--warning-color) !important;
+            color: var(--dark-color) !important;
+        }
+        
+        .bg-success {
+            background-color: var(--success-color) !important;
+        }
+        
+        footer {
+            background: linear-gradient(135deg, var(--dark-color), #343a40);
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .form-control, .form-select {
+            border-radius: 8px;
+            border: 1px solid #ced4da;
+            padding: 0.5rem 0.75rem;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 0.25rem rgba(76, 201, 240, 0.25);
+        }
+        
+        .search-box {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            width: 300px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .map-controls {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .legend {
+            position: absolute;
+            bottom: 30px;
+            right: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .floating-alert {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1100;
+            display: none;
+        }
+        
+        .report-image {
+            height: 180px;
+            object-fit: cover;
+            width: 100%;
+        }
+        
+        .severity-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+        }
+        
+        .severity-high {
+            background-color: var(--danger-color);
+        }
+        
+        .severity-medium {
+            background-color: var(--warning-color);
+        }
+        
+        .severity-low {
+            background-color: var(--success-color);
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .progress {
+            height: 10px;
+            border-radius: 5px;
+        }
+        
+        .progress-bar-danger {
+            background-color: var(--danger-color);
+        }
+        
+        .progress-bar-warning {
+            background-color: var(--warning-color);
+        }
+        
+        .progress-bar-success {
+            background-color: var(--success-color);
+        }
+        
+        .issue-dist-item {
+            width: 30%;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+        
+        @media (max-width: 768px) {
+            #map {
+                height: 300px;
+            }
+            
+            .search-box {
+                width: calc(100% - 40px);
+                right: 20px;
+                left: 20px;
+            }
+            
+            .issue-dist-item {
+                width: 48%;
+            }
+        }
+
+        .report-card .card-img-top {
+            height: 90px !important;
+            object-fit: cover;
+        }
+        .card.report-card {
+            min-width: 150px;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Floating Alert -->
+    <div class="floating-alert alert alert-success alert-dismissible fade show animate__animated animate__fadeInRight" role="alert">
+        <strong>Success!</strong> Your report has been submitted.
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="#">
+                <i class="bi bi-signpost-split me-2"></i>
+                RoadSafe
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="index.html">
+                            <i class="bi bi-speedometer2 me-1"></i>
+                            Dashboard
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a class="nav-link" href="myreports.html">
+                            <i class="bi bi-list-check me-1"></i>
+                            My Reports
+                        </a>
+                    </li>
+                    
+                </ul>
+                <div class="d-flex">
+                    <a href="signup.html" class="btn btn-outline-light me-2">
+                        <i class="bi bi-person-plus me-1"></i>
+                        Register
+                    </a>
+                    <a href="signup.html" class="btn btn-light">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>
+                        Sign In
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container my-4">
+        <!-- Stats Overview -->
+        <!-- Replace the static dashboard values with spans for JS to update -->
+        <div class="row mb-4 g-4">
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalReports">0</div>
+                    <div class="stat-label">Total Reports</div>
+                    <div class="progress mt-3">
+                        <div class="progress-bar progress-bar-danger" role="progressbar" style="width: 25%"></div>
+                        <div class="progress-bar progress-bar-warning" role="progressbar" style="width: 35%"></div>
+                        <div class="progress-bar progress-bar-success" role="progressbar" style="width: 40%"></div>
+                    </div>
+                    <div class="d-flex justify-content-between mt-2">
+                        <small class="text-danger"><span class="severity-indicator severity-high"></span>Critical</small>
+                        <small class="text-warning"><span class="severity-indicator severity-medium"></span>Moderate</small>
+                        <small class="text-success"><span class="severity-indicator severity-low"></span>Good</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-value" id="issuesResolved">0%</div>
+                    <div class="stat-label">Issues Resolved</div>
+                    <div class="progress mt-3">
+                        <div class="progress-bar bg-success" role="progressbar" style="width: 87%"></div>
+                    </div>
+                    <small class="text-muted mt-2">+5% from last month</small>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-value" id="avgResponseTime">0h</div>
+                    <div class="stat-label">Avg. Response Time</div>
+                    <div class="progress mt-3">
+                        <div class="progress-bar bg-info" role="progressbar" style="width: 65%"></div>
+                    </div>
+                    <small class="text-muted mt-2">-8h from last month</small>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Map Section -->
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="bi bi-map me-2"></i>
+                            Road Condition Map
+                        </h5>
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-light dropdown-toggle" type="button" id="mapLayersDropdown" data-bs-toggle="dropdown">
+                                <i class="bi bi-layers"></i> Layers
+                            </button>
+                            <ul class="dropdown-menu" aria-labelledby="mapLayersDropdown">
+                                <li><a class="dropdown-item" href="#" id="trafficLayer">Traffic</a></li>
+                                <li><a class="dropdown-item" href="#" id="satelliteLayer">Satellite</a></li>
+                                <li><a class="dropdown-item" href="#" id="standardLayer">Standard</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="card-body p-0 position-relative">
+                        <div id="map"></div>
+                        <div class="search-box">
+                            <div class="input-group">
+                                <input type="text" class="form-control" placeholder="Search location..." id="searchInput">
+                                <button class="btn btn-primary" type="button" id="searchButton">
+                                    <i class="bi bi-search"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="legend">
+                            <h6><i class="bi bi-legend"></i> Condition Legend</h6>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: var(--danger-color);"></div>
+                                <span>Critical</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: var(--warning-color);"></div>
+                                <span>Moderate</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: var(--success-color);"></div>
+                                <span>Good</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Recent Activity -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bi bi-clock-history me-2"></i>
+                            Recent Activity
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="list-group">
+                            <a href="#" class="list-group-item list-group-item-action">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">Pothole reported on Kenyatta Avenue</h6>
+                                    <small class="text-muted">2 hours ago</small>
+                                </div>
+                                <p class="mb-1">Large pothole causing traffic delays near City Square</p>
+                                <small class="text-muted">Reported by User123</small>
+                            </a>
+                            <a href="#" class="list-group-item list-group-item-action">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">Flooding on Chiromo Road</h6>
+                                    <small class="text-muted">5 hours ago</small>
+                                </div>
+                                <p class="mb-1">Heavy rain has caused partial flooding</p>
+                                <small class="text-muted">Reported by Driver456</small>
+                            </a>
+                            <a href="#" class="list-group-item list-group-item-action">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">Construction on Highway along Nairobi West</h6>
+                                    <small class="text-muted">1 day ago</small>
+                                </div>
+                                <p class="mb-1">Scheduled road work causing minor delays</p>
+                                <small class="text-muted">Reported by CityWorker</small>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Quick Report Section -->
+            <div class="col-md-4">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bi bi-lightning-charge me-2"></i>
+                            Quick Report
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="reportForm">
+                            <div class="mb-3">
+                                <label for="conditionType" class="form-label">
+                                    <i class="bi bi-signpost-split me-1"></i>
+                                    Condition Type
+                                </label>
+                                <select class="form-select" id="conditionType" required>
+                                    <option value="">Select condition</option>
+                                    <option value="pothole">Pothole</option>
+                                    <option value="flooding">Flooding</option>
+                                    <option value="crack">Crack</option>
+                                    <option value="construction">Construction</option>
+                                    <option value="accident">Accident</option>
+                                    <option value="debris">Debris</option>
+                                    <option value="signage">Missing/Damaged Signage</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="severity" class="form-label">
+                                    <i class="bi bi-exclamation-triangle me-1"></i>
+                                    Severity
+                                </label>
+                                <select class="form-select" id="severityFilter" required>
+                                    <option value="low">Low</option>
+                                    <option value="medium" selected>Medium</option>
+                                    <option value="high">High</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="location" class="form-label">
+                                    <i class="bi bi-geo-alt me-1"></i>
+                                    Location
+                                </label>
+                                <input type="text" class="form-control" id="location" placeholder="Click on map or enter address">
+                            </div>
+                            <div class="mb-3">
+                                <label for="description" class="form-label">
+                                    <i class="bi bi-card-text me-1"></i>
+                                    Description
+                                </label>
+                                <textarea class="form-control" id="description" rows="3" placeholder="Provide details about the issue..."></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label for="photo" class="form-label">
+                                    <i class="bi bi-camera me-1"></i>
+                                    Upload Photo
+                                </label>
+                                <div class="input-group">
+                                    <input class="form-control" type="file" id="photo" accept="image/*">
+                                    <button class="btn btn-outline-secondary" type="button" id="capturePhoto">
+                                        <i class="bi bi-camera-fill"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-send me-1"></i>
+                                Submit Report
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Quick Stats -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bi bi-bar-chart me-2"></i>
+                            Issue Distribution
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap justify-content-between">
+                            <div class="issue-dist-item">
+                                <div class="text-danger">
+                                    <i class="bi bi-cone-striped fs-4"></i>
+                                    <div class="fw-bold">45%</div>
+                                    <small>Potholes</small>
+                                </div>
+                            </div>
+                            <div class="issue-dist-item">
+                                <div class="text-warning">
+                                    <i class="bi bi-droplet fs-4"></i>
+                                    <div class="fw-bold">20%</div>
+                                    <small>Flooding</small>
+                                </div>
+                            </div>
+                            <div class="issue-dist-item">
+                                <div class="text-success">
+                                    <i class="bi bi-cone fs-4"></i>
+                                    <div class="fw-bold">15%</div>
+                                    <small>Construction</small>
+                                </div>
+                            </div>
+                            <div class="issue-dist-item">
+                                <div class="text-primary">
+                                    <i class="bi bi-lightning-charge fs-4"></i>
+                                    <div class="fw-bold">10%</div>
+                                    <small>Cracks</small>
+                                </div>
+                            </div>
+                            <div class="issue-dist-item">
+                                <div class="text-secondary">
+                                    <i class="bi bi-three-dots fs-4"></i>
+                                    <div class="fw-bold">10%</div>
+                                    <small>Other</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <small class="text-muted">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Potholes are the most reported issue
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Reports -->
+        <!-- Replace your static report cards with this -->
+        <h2 class="mb-3">
+            <i class="bi bi-collection me-2"></i>
+            Recent Reports
+        </h2>
+        <div class="row" id="reportsContainer">
+            <!-- Dynamic report cards will be rendered here -->
+        </div>
+    </div>
+
+    <!-- Footer Section -->
+    <footer class="bg-dark text-white py-4 mt-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4">
+                    <h5>RoadSafe</h5>
+                    <p>Helping communities report and track road conditions for safer travels.</p>
+                    <div class="social-icons mt-3">
+                        <a href="#" class="text-white me-2"><i class="bi bi-facebook"></i></a>
+                        <a href="#" class="text-white me-2"><i class="bi bi-twitter"></i></a>
+                        <a href="#" class="text-white me-2"><i class="bi bi-instagram"></i></a>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <h5>Quick Links</h5>
+                    <ul class="list-unstyled">
+                        <li><a href="#" class="text-white"><i class="bi bi-chevron-right me-1"></i> About Us</a></li>
+                        <li><a href="#" class="text-white"><i class="bi bi-chevron-right me-1"></i> Contact</a></li>
+                        <li><a href="#" class="text-white"><i class="bi bi-chevron-right me-1"></i> Privacy Policy</a></li>
+                        <li><a href="#" class="text-white"><i class="bi bi-chevron-right me-1"></i> Terms of Service</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h5>Newsletter</h5>
+                    <p>Subscribe to get updates on road conditions</p>
+                    <div class="input-group mb-3">
+                        <input type="email" class="form-control" placeholder="Your email">
+                        <button class="btn btn-primary" type="button">Subscribe</button>
+                    </div>
+                </div>
+            </div>
+            <hr>
+            <div class="text-center">
+                <small>&copy; 2023 RoadSafe. All rights reserved.</small>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    
+    <!-- Main JavaScript -->
+    <script>
+        // --- 1. Reports Data Structure ---
+let allReports = [];
+try {
+    allReports = JSON.parse(localStorage.getItem('roadsafe_reports')) || [];
+} catch (e) {
+    allReports = [];
+}
+
+// --- 2. Utility Functions ---
+
+        function getSeverityBadge(severity) {
+            if (severity === 'high') return `<span class="badge bg-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i>Critical</span>`;
+            if (severity === 'medium') return `<span class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle-fill me-1"></i>Moderate</span>`;
+            return `<span class="badge bg-success"><i class="bi bi-check-circle-fill me-1"></i>Good</span>`;
+        }
+
+        function getConditionClass(severity) {
+            if (severity === 'high') return 'condition-critical';
+            if (severity === 'medium') return 'condition-moderate';
+            return 'condition-good';
+        }
+
+        function getImageForType(type) {
+            // You can expand this mapping as needed
+            const images = {
+                pothole: 'https://images.unsplash.com/photo-1563553027761-0d6d4e763f8a?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
+                flooding: 'https://images.unsplash.com/photo-1515694346937-94d85e41e6f0?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
+                construction: 'https://images.unsplash.com/photo-1584982751601-97dcc096659c?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
+                crack: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
+                accident: 'https://images.unsplash.com/photo-1464983953574-0892a716854b?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
+                debris: 'https://images.unsplash.com/photo-1465101046530-73398c7f28ca?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
+                signage: 'https://images.unsplash.com/photo-1465101178521-c1a9136a3b99?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60',
+                other: 'https://images.unsplash.com/photo-1465101046530-73398c7f28ca?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60'
+            };
+            return images[type] || images['other'];
+        }
+
+        // --- 3. Render Recent Reports ---
+        function renderRecentReports() {
+            const container = document.getElementById('reportsContainer');
+            container.innerHTML = '';
+            // Show up to 8 most recent reports, smaller cards
+            allReports.slice(-8).reverse().forEach(report => {
+                let sevBadge = `<span class="badge bg-success"><i class="bi bi-check-circle-fill me-1"></i>Good</span>`;
+                let cardClass = 'condition-good';
+                if (report.severity === 'high') {
+                    sevBadge = `<span class="badge bg-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i>Critical</span>`;
+                    cardClass = 'condition-critical';
+                } else if (report.severity === 'medium') {
+                    sevBadge = `<span class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle-fill me-1"></i>Moderate</span>`;
+                    cardClass = 'condition-moderate';
+                }
+                container.innerHTML += `
+                <div class="col-6 col-md-3 mb-3">
+                    <div class="card report-card ${cardClass} h-100" style="min-width:150px;">
+                        <img src="${report.image}" class="card-img-top report-image" style="height:90px;object-fit:cover;" alt="${report.type} image">
+                        <div class="card-body p-2">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                ${sevBadge}
+                                <small class="text-muted">${report.time || ''}</small>
+                            </div>
+                            <h6 class="card-title mb-1" style="font-size:1rem;">${report.title}</h6>
+                            <p class="card-text mb-1" style="font-size:0.9rem;">${report.location || ''}</p>
+                        </div>
+                        <div class="card-footer bg-transparent p-1">
+                            <small class="text-muted">
+                                <i class="bi bi-person me-1"></i>
+                                ${report.user || 'Anonymous'}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                `;
+            });
+        }
+
+        // --- 4. Render Issue Distribution ---
+        function renderIssueDistribution() {
+            // Count types
+            const typeCounts = {};
+            allReports.forEach(r => {
+                typeCounts[r.type] = (typeCounts[r.type] || 0) + 1;
+            });
+            const total = allReports.length;
+            // Update the DOM for each type
+            const distItems = [
+                { type: 'pothole', selector: '.issue-dist-item .text-danger .fw-bold' },
+                { type: 'flooding', selector: '.issue-dist-item .text-warning .fw-bold' },
+                { type: 'construction', selector: '.issue-dist-item .text-success .fw-bold' },
+                { type: 'crack', selector: '.issue-dist-item .text-primary .fw-bold' },
+                { type: 'other', selector: '.issue-dist-item .text-secondary .fw-bold' }
+            ];
+            distItems.forEach(item => {
+                const percent = total ? Math.round((typeCounts[item.type] || 0) / total * 100) : 0;
+                const el = document.querySelector(item.selector);
+                if (el) el.textContent = percent + '%';
+            });
+        }
+
+        // --- 5. Render Recent Activity ---
+        function renderRecentActivity() {
+            const container = document.querySelector('.list-group');
+            container.innerHTML = '';
+            allReports.slice(-5).reverse().forEach(report => {
+                container.innerHTML += `
+                <a href="#" class="list-group-item list-group-item-action">
+                    <div class="d-flex w-100 justify-content-between">
+                        <h6 class="mb-1">${report.title}</h6>
+                        <small class="text-muted">${report.time || ''}</small>
+                    </div>
+                    <p class="mb-1">${report.description || ''}</p>
+                    <small class="text-muted">Reported by ${report.user || 'Anonymous'}</small>
+                </a>
+                `;
+            });
+        }
+
+        // --- 6. On Page Load ---
+        renderRecentReports();
+        renderIssueDistribution();
+        renderRecentActivity();
+
+        // --- 7. On Report Submit, Add to Array and Re-render ---
+        document.getElementById('reportForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            // Get form values
+            const type = document.getElementById('conditionType').value || 'other';
+            const severity = document.getElementById('severityFilter').value;
+            const location = document.getElementById('location').value || 'Unknown';
+            const description = document.getElementById('description').value || '';
+            const user = 'Anonymous'; // You can replace with real user if available
+            const now = new Date();
+            const time = 'Just now';
+            const title = `${type.charAt(0).toUpperCase() + type.slice(1)} reported`;
+
+            // Add to allReports
+            allReports.push({
+                id: allReports.length + 1,
+                type,
+                severity,
+                title,
+                description,
+                user,
+                time,
+                location,
+                image: getImageForType(type)
+            });
+
+            // Save to localStorage
+            localStorage.setItem('roadsafe_reports', JSON.stringify(allReports));
+
+            // Re-render
+            renderRecentReports();
+            renderIssueDistribution();
+            renderRecentActivity();
+
+            // Existing marker/map logic...
+            // (Keep your marker code here)
+
+            // Show alert and reset form (existing code)
+            const alert = document.querySelector('.floating-alert');
+            alert.style.display = 'block';
+            setTimeout(() => {
+                alert.classList.add('animate__fadeOutRight');
+                setTimeout(() => {
+                    alert.style.display = 'none';
+                    alert.classList.remove('animate__fadeOutRight');
+                }, 500);
+            }, 3000);
+            this.reset();
+            document.getElementById('location').value = '';
+        });
+
+        // Initialize map centered on Nairobi
+        const map = L.map('map').setView([-1.286389, 36.817223], 13);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        // Add markers with different colors based on severity
+        const markers = [
+            {
+                coords: [-1.286389, 36.817223],
+                severity: 'high',
+                title: 'Large Pothole',
+                popup: 'Deep pothole causing traffic issues'
+            },
+            {
+                coords: [-1.268841, 36.803959],
+                severity: 'medium',
+                title: 'Flooding',
+                popup: 'Partial flooding after heavy rains'
+            },
+            {
+                coords: [-1.303611, 36.825833],
+                severity: 'low',
+                title: 'Road Work',
+                popup: 'Scheduled construction work'
+            }
+        ];
+
+        markers.forEach(marker => {
+            let color;
+            if (marker.severity === 'high') color = '#ef233c';
+            else if (marker.severity === 'medium') color = '#ffbe0b';
+            else color = '#38b000';
+
+            L.circleMarker(marker.coords, {
+                radius: 8,
+                fillColor: color,
+                color: '#000',
+                weight: 1,
+                opacity: 1,
+                fillOpacity: 0.8
+            }).bindPopup(`<b>${marker.title}</b><br>${marker.popup}`).addTo(map);
+        });
+
+        // Example reports data (replace with your real data source)
+        const reports = [
+            { id: 1, status: 'resolved', responseTime: 18 },
+            { id: 2, status: 'pending', responseTime: 0 },
+            { id: 3, status: 'resolved', responseTime: 24 },
+            { id: 4, status: 'resolved', responseTime: 30 },
+            { id: 5, status: 'pending', responseTime: 0 },
+            { id: 6, status: 'resolved', responseTime: 22 }
+        ];
+
+        // Calculate stats
+        const totalReports = reports.length;
+        const resolvedReports = reports.filter(r => r.status === 'resolved').length;
+        const percentResolved = totalReports > 0 ? Math.round((resolvedReports / totalReports) * 100) : 0;
+        const avgResponseTime = resolvedReports > 0
+            ? Math.round(reports.filter(r => r.status === 'resolved').reduce((sum, r) => sum + r.responseTime, 0) / resolvedReports)
+            : 0;
+
+        // Update DOM
+        document.getElementById('totalReports').textContent = totalReports;
+        document.getElementById('issuesResolved').textContent = percentResolved + '%';
+        document.getElementById('avgResponseTime').textContent = avgResponseTime + 'h';
+
+        let clickedLatLng = null;
+        let userMarker = null;
+
+        // 1. When user clicks on the map, update the location input and show a temp marker
+        map.on('click', function(e) {
+            clickedLatLng = e.latlng;
+            document.getElementById('location').value = `${clickedLatLng.lat.toFixed(6)}, ${clickedLatLng.lng.toFixed(6)}`;
+
+            // Remove previous marker if exists
+            if (userMarker) {
+                map.removeLayer(userMarker);
+            }
+            // Get current severity color
+            const severity = document.getElementById('severityFilter').value;
+            let color;
+            if (severity === 'high') color = '#ef233c';
+            else if (severity === 'medium') color = '#ffbe0b';
+            else color = '#38b000';
+
+            // Add a temporary colored marker
+            userMarker = L.circleMarker(clickedLatLng, {
+                radius: 10,
+                fillColor: color,
+                color: '#000',
+                weight: 1,
+                opacity: 1,
+                fillOpacity: 0.8
+            }).addTo(map);
+        });
+
+        // 2. When Quick Report is submitted, add a colored marker for severity
+        document.getElementById('reportForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            // Get severity and location
+            const severity = document.getElementById('severityFilter').value;
+            let latlng = clickedLatLng;
+
+            // If user entered location manually, try to parse it
+            if (!latlng) {
+                const locVal = document.getElementById('location').value.trim();
+                const parts = locVal.split(',');
+                if (parts.length === 2) {
+                    latlng = {
+                        lat: parseFloat(parts[0]),
+                        lng: parseFloat(parts[1])
+                    };
+                }
+            }
+
+            // Only add marker if we have a valid location
+            if (latlng && !isNaN(latlng.lat) && !isNaN(latlng.lng)) {
+                let color;
+                if (severity === 'high') color = '#ef233c';
+                else if (severity === 'medium') color = '#ffbe0b';
+                else color = '#38b000';
+
+                L.circleMarker([latlng.lat, latlng.lng], {
+                    radius: 10,
+                    fillColor: color,
+                    color: '#000',
+                    weight: 1,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                }).addTo(map)
+                .bindPopup(`<b>Quick Report</b><br>Severity: ${severity.charAt(0).toUpperCase() + severity.slice(1)}`);
+
+                // Remove the temp marker
+                if (userMarker) {
+                    map.removeLayer(userMarker);
+                    userMarker = null;
+                }
+                clickedLatLng = null;
+            }
+
+            // Show alert and reset form (existing code)
+            const alert = document.querySelector('.floating-alert');
+            alert.style.display = 'block';
+            setTimeout(() => {
+                alert.classList.add('animate__fadeOutRight');
+                setTimeout(() => {
+                    alert.style.display = 'none';
+                    alert.classList.remove('animate__fadeOutRight');
+                }, 500);
+            }, 3000);
+            this.reset();
+            document.getElementById('location').value = '';
+        });
+
+        // Search functionality
+        document.getElementById('searchButton').addEventListener('click', function() {
+            const query = document.getElementById('searchInput').value;
+            if (query) {
+                alert(`Searching for: ${query}\n(Note: This is a demo - actual search would use a geocoding API)`);
+            }
+        });
+
+        // Layer control functionality
+        document.getElementById('trafficLayer').addEventListener('click', function(e) {
+            e.preventDefault();
+            alert('Traffic layer selected (demo)');
+        });
+
+        document.getElementById('satelliteLayer').addEventListener('click', function(e) {
+            e.preventDefault();
+            alert('Satellite layer selected (demo)');
+        });
+
+        document.getElementById('standardLayer').addEventListener('click', function(e) {
+            e.preventDefault();
+            alert('Standard layer selected (demo)');
+        });
+
+        function updateUserMarkerColor() {
+            if (!userMarker) return;
+            const severity = document.getElementById('severityFilter').value;
+            let color;
+            if (severity === 'high') color = '#ef233c';      // Red for critical
+            else if (severity === 'medium') color = '#ffbe0b'; // Yellow for moderate
+            else color = '#38b000';                          // Green for good
+
+            // Remove old marker and add new one at same position with new color
+            const pos = userMarker.getLatLng();
+            map.removeLayer(userMarker);
+            userMarker = L.circleMarker(pos, {
+                radius: 10,
+                fillColor: color,
+                color: '#000',
+                weight: 1,
+                opacity: 1,
+                fillOpacity: 0.8,
+                draggable: true // Not natively supported by circleMarker, but marker is not draggable here
+            }).addTo(map);
+        }
+
+        document.getElementById('severityFilter').addEventListener('change', updateUserMarkerColor);
+    </script>
+</body>
+</html>

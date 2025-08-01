@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RoadSafe - Admin Dashboard</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --secondary-color: #3f37c9;
+            --accent-color: #4cc9f0;
+            --dark-color: #212529;
+            --light-color: #f8f9fa;
+            --danger-color: #ef233c;
+            --warning-color: #ffbe0b;
+            --success-color: #38b000;
+            --sidebar-width: 250px;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+            overflow-x: hidden;
+        }
+        
+        /* Sidebar Styles */
+        .sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            background: linear-gradient(180deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            transition: all 0.3s;
+            z-index: 1000;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+        }
+        
+        .sidebar-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .sidebar-menu {
+            padding: 0;
+            list-style: none;
+        }
+        
+        .sidebar-menu li {
+            padding: 0.5rem 1.5rem;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        
+        .sidebar-menu li a {
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            display: block;
+            transition: all 0.3s;
+        }
+        
+        .sidebar-menu li a:hover, 
+        .sidebar-menu li.active a {
+            color: white;
+            transform: translateX(5px);
+        }
+        
+        .sidebar-menu li a i {
+            margin-right: 10px;
+            width: 20px;
+            text-align: center;
+        }
+        
+        /* Main Content Styles */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            padding: 20px;
+            transition: all 0.3s;
+        }
+        
+        /* Top Navigation */
+        .top-nav {
+            background-color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .top-nav .nav-right {
+            display: flex;
+            align-items: center;
+        }
+        
+        .user-profile {
+            display: flex;
+            align-items: center;
+        }
+        
+        .user-profile img {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        
+        /* Card Styles */
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border-bottom: none;
+            padding: 15px 20px;
+        }
+        
+        /* Table Styles */
+        .table-responsive {
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .table {
+            margin-bottom: 0;
+        }
+        
+        .table th {
+            background-color: #f8f9fa;
+            border-top: none;
+        }
+        
+        /* Badge Styles */
+        .badge {
+            font-weight: 500;
+            padding: 0.35em 0.65em;
+        }
+        
+        .bg-danger {
+            background-color: var(--danger-color) !important;
+        }
+        
+        .bg-warning {
+            background-color: var(--warning-color) !important;
+            color: var(--dark-color) !important;
+        }
+        
+        .bg-success {
+            background-color: var(--success-color) !important;
+        }
+        
+        /* Form Styles */
+        .form-control, .form-select {
+            border-radius: 8px;
+            border: 1px solid #ced4da;
+            padding: 0.5rem 0.75rem;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 0.25rem rgba(76, 201, 240, 0.25);
+        }
+        
+        /* Responsive Styles */
+        @media (max-width: 992px) {
+            .sidebar {
+                left: -var(--sidebar-width);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .main-content.active {
+                margin-left: var(--sidebar-width);
+            }
+        }
+        
+        /* Toggle Button */
+        .sidebar-toggle {
+            display: none;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 5px 10px;
+            margin-right: 15px;
+        }
+        
+        @media (max-width: 992px) {
+            .sidebar-toggle {
+                display: block;
+            }
+        }
+        
+        /* Status Indicators */
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+        }
+        
+        .status-pending {
+            background-color: var(--warning-color);
+        }
+        
+        .status-resolved {
+            background-color: var(--success-color);
+        }
+        
+        .status-critical {
+            background-color: var(--danger-color);
+        }
+        
+        /* Action Buttons */
+        .btn-action {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h4 class="mb-0">
+                <i class="bi bi-signpost-split me-2"></i>
+                RoadSafe Admin
+            </h4>
+        </div>
+        <ul class="sidebar-menu">
+            <li class="active">
+                <a href="#dashboard">
+                    <i class="bi bi-speedometer2"></i>
+                    Dashboard
+                </a>
+            </li>
+            <li>
+                <a href="#reports">
+                    <i class="bi bi-list-check"></i>
+                    Reports Management
+                </a>
+            </li>
+            <li>
+                <a href="#users">
+                    <i class="bi bi-people"></i>
+                    User Management
+                </a>
+            </li>
+            <li>
+                <a href="#analytics">
+                    <i class="bi bi-graph-up"></i>
+                    Analytics
+                </a>
+            </li>
+            <li>
+                <a href="#settings">
+                    <i class="bi bi-gear"></i>
+                    Settings
+                </a>
+            </li>
+            <li>
+                <a href="#logout">
+                    <i class="bi bi-box-arrow-left"></i>
+                    Logout
+                </a>
+            </li>
+            <li>
+                <a href="index.html">
+                    <i class="bi bi-box-arrow-in-right"></i>
+                    Log In
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content" id="main-content">
+        <!-- Top Navigation -->
+        <div class="top-nav">
+            <div>
+                <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+                    <i class="bi bi-list"></i>
+                </button>
+                <h5 class="mb-0">Admin Dashboard</h5>
+            </div>
+            <div class="nav-right">
+                <!-- Replace the user-profile div in the top-nav with this dynamic profile dropdown -->
+                <div class="user-profile dropdown">
+                    <button class="btn btn-light dropdown-toggle" type="button" id="adminProfileDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <img src="https://randomuser.me/api/portraits/men/32.jpg" alt="Profile Picture" style="width:32px;height:32px;border-radius:50%;margin-right:8px;">
+                        <span id="adminProfileName">Pius Kathuri</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="adminProfileDropdown">
+                        <li><span class="dropdown-item-text" id="adminProfileEmail"></span></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="#"><i class="bi bi-person me-2"></i>Profile</a></li>
+                        <li><a class="dropdown-item" href="#"><i class="bi bi-gear me-2"></i>Settings</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="#" id="adminLogoutBtn"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Overview -->
+        <div class="row" id="dashboard">
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-muted mb-2">Total Reports</h6>
+                                <h3 class="mb-0">1,245</h3>
+                            </div>
+                            <div class="bg-primary bg-opacity-10 p-3 rounded">
+                                <i class="bi bi-file-earmark-text fs-4 text-primary"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <span class="text-success"><i class="bi bi-arrow-up"></i> 12.5%</span>
+                            <span class="text-muted"> from last week</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-muted mb-2">Active Users</h6>
+                                <h3 class="mb-0">856</h3>
+                            </div>
+                            <div class="bg-success bg-opacity-10 p-3 rounded">
+                                <i class="bi bi-people fs-4 text-success"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <span class="text-success"><i class="bi bi-arrow-up"></i> 5.3%</span>
+                            <span class="text-muted"> from last week</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-muted mb-2">Resolved Issues</h6>
+                                <h3 class="mb-0">932</h3>
+                            </div>
+                            <div class="bg-info bg-opacity-10 p-3 rounded">
+                                <i class="bi bi-check-circle fs-4 text-info"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <span class="text-success"><i class="bi bi-arrow-up"></i> 8.7%</span>
+                            <span class="text-muted"> from last week</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="text-muted mb-2">Critical Issues</h6>
+                                <h3 class="mb-0">47</h3>
+                            </div>
+                            <div class="bg-danger bg-opacity-10 p-3 rounded">
+                                <i class="bi bi-exclamation-triangle fs-4 text-danger"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <span class="text-danger"><i class="bi bi-arrow-down"></i> 3.2%</span>
+                            <span class="text-muted"> from last week</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reports Management -->
+        <div class="row mt-4" id="reports">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="bi bi-list-check me-2"></i>
+                            Recent Reports
+                        </h5>
+                        <div>
+                            <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addReportModal">
+                                <i class="bi bi-plus"></i> Add New
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Type</th>
+                                        <th>Location</th>
+                                        <th>Status</th>
+                                        <th>Reported By</th>
+                                        <th>Date</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>#RPT-1001</td>
+                                        <td>Pothole</td>
+                                        <td>Kenyatta Avenue</td>
+                                        <td>
+                                            <span class="badge bg-warning text-dark">
+                                                <span class="status-indicator status-pending"></span>
+                                                Pending
+                                            </span>
+                                        </td>
+                                        <td>user123@example.com</td>
+                                        <td>2023-06-15</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-primary btn-action" aria-label="View">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-success btn-action" aria-label="Mark as Resolved">
+                                                <i class="bi bi-check"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger btn-action" aria-label="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>#RPT-1002</td>
+                                        <td>Flooding</td>
+                                        <td>Chiromo Road</td>
+                                        <td>
+                                            <span class="badge bg-success">
+                                                <span class="status-indicator status-resolved"></span>
+                                                Resolved
+                                            </span>
+                                        </td>
+                                        <td>driver456@example.com</td>
+                                        <td>2023-06-14</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-primary btn-action" aria-label="View">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-success btn-action" aria-label="Mark as Resolved">
+                                                <i class="bi bi-check"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger btn-action" aria-label="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>#RPT-1003</td>
+                                        <td>Construction</td>
+                                        <td>Nairobi West</td>
+                                        <td>
+                                            <span class="badge bg-success">
+                                                <span class="status-indicator status-resolved"></span>
+                                                Resolved
+                                            </span>
+                                        </td>
+                                        <td>cityworker@nairobi.gov</td>
+                                        <td>2023-06-13</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-primary btn-action" aria-label="View">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-success btn-action" aria-label="Mark as Resolved">
+                                                <i class="bi bi-check"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger btn-action" aria-label="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>#RPT-1004</td>
+                                        <td>Accident</td>
+                                        <td>Mombasa Road</td>
+                                        <td>
+                                            <span class="badge bg-danger">
+                                                <span class="status-indicator status-critical"></span>
+                                                Critical
+                                            </span>
+                                        </td>
+                                        <td>responder@example.com</td>
+                                        <td>2023-06-15</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-primary btn-action" aria-label="View">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-success btn-action" aria-label="Mark as Resolved">
+                                                <i class="bi bi-check"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger btn-action" aria-label="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>#RPT-1005</td>
+                                        <td>Debris</td>
+                                        <td>Thika Highway</td>
+                                        <td>
+                                            <span class="badge bg-warning text-dark">
+                                                <span class="status-indicator status-pending"></span>
+                                                Pending
+                                            </span>
+                                        </td>
+                                        <td>user789@example.com</td>
+                                        <td>2023-06-14</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-primary btn-action" aria-label="View">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-success btn-action" aria-label="Mark as Resolved">
+                                                <i class="bi bi-check"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger btn-action" aria-label="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <nav aria-label="Page navigation">
+                            <ul class="pagination justify-content-center mt-3">
+                                <li class="page-item disabled">
+                                    <a class="page-link" href="#" tabindex="-1">Previous</a>
+                                </li>
+                                <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                                <li class="page-item"><a class="page-link" href="#">2</a></li>
+                                <li class="page-item"><a class="page-link" href="#">3</a></li>
+                                <li class="page-item">
+                                    <a class="page-link" href="#">Next</a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- User Management -->
+        <div class="row mt-4" id="users">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="bi bi-people me-2"></i>
+                            User Management
+                        </h5>
+                        <div>
+                            <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal">
+                                <i class="bi bi-plus"></i> Add User
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Name</th>
+                                        <th>Email</th>
+                                        <th>Role</th>
+                                        <th>Status</th>
+                                        <th>Joined</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>#USR-1001</td>
+                                        <td>John Doe</td>
+                                        <td>john@example.com</td>
+                                        <td>Admin</td>
+                                        <td>
+                                            <span class="badge bg-success">Active</span>
+                                        </td>
+                                        <td>2023-01-15</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-primary btn-action" aria-label="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger btn-action" aria-label="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>#USR-1002</td>
+                                        <td>Jane Smith</td>
+                                        <td>jane@example.com</td>
+                                        <td>Moderator</td>
+                                        <td>
+                                            <span class="badge bg-success">Active</span>
+                                        </td>
+                                        <td>2023-02-20</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-primary btn-action" aria-label="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger btn-action" aria-label="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>#USR-1003</td>
+                                        <td>Robert Johnson</td>
+                                        <td>robert@example.com</td>
+                                        <td>User</td>
+                                        <td>
+                                            <span class="badge bg-success">Active</span>
+                                        </td>
+                                        <td>2023-03-10</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-primary btn-action" aria-label="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger btn-action" aria-label="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>#USR-1004</td>
+                                        <td>Emily Davis</td>
+                                        <td>emily@example.com</td>
+                                        <td>User</td>
+                                        <td>
+                                            <span class="badge bg-secondary">Inactive</span>
+                                        </td>
+                                        <td>2023-04-05</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-primary btn-action" aria-label="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger btn-action" aria-label="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>#USR-1005</td>
+                                        <td>Michael Wilson</td>
+                                        <td>michael@example.com</td>
+                                        <td>User</td>
+                                        <td>
+                                            <span class="badge bg-success">Active</span>
+                                        </td>
+                                        <td>2023-05-15</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-primary btn-action" aria-label="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger btn-action" aria-label="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <nav aria-label="Page navigation">
+                            <ul class="pagination justify-content-center mt-3">
+                                <li class="page-item disabled">
+                                    <a class="page-link" href="#" tabindex="-1">Previous</a>
+                                </li>
+                                <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                                <li class="page-item"><a class="page-link" href="#">2</a></li>
+                                <li class="page-item"><a class="page-link" href="#">3</a></li>
+                                <li class="page-item">
+                                    <a class="page-link" href="#">Next</a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics -->
+        <div class="row mt-4" id="analytics">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bi bi-bar-chart me-2"></i>
+                            Reports by Type
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="reportsChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bi bi-graph-up me-2"></i>
+                            Monthly Activity
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="activityChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Map Section -->
+        <div class="row mt-4" id="map-section">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bi bi-geo-alt me-2"></i>
+                            Road Condition Map
+                        </h5>
+                    </div>
+                    <div class="card-body" style="height:400px;">
+                        <div id="map" style="height: 350px; width: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings -->
+        <div class="row mt-4" id="settings">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bi bi-gear me-2"></i>
+                            System Settings
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6 class="mb-3">General Settings</h6>
+                                    <div class="mb-3">
+                                        <label for="siteName" class="form-label">Site Name</label>
+                                        <input type="text" class="form-control" id="siteName" value="RoadSafe">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="siteDescription" class="form-label">Site Description</label>
+                                        <textarea class="form-control" id="siteDescription" rows="3">Helping communities report and track road conditions for safer travels.</textarea>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="maintenanceMode" class="form-label">Maintenance Mode</label>
+                                        <select class="form-select" id="maintenanceMode">
+                                            <option value="0">Disabled</option>
+                                            <option value="1">Enabled</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6 class="mb-3">Notification Settings</h6>
+                                    <div class="form-check form-switch mb-3">
+                                        <input class="form-check-input" type="checkbox" id="emailNotifications" checked>
+                                        <label class="form-check-label" for="emailNotifications">Email Notifications</label>
+                                    </div>
+                                    <div class="form-check form-switch mb-3">
+                                        <input class="form-check-input" type="checkbox" id="pushNotifications" checked>
+                                        <label class="form-check-label" for="pushNotifications">Push Notifications</label>
+                                    </div>
+                                    <div class="form-check form-switch mb-3">
+                                        <input class="form-check-input" type="checkbox" id="criticalAlerts" checked>
+                                        <label class="form-check-label" for="criticalAlerts">Critical Alerts</label>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="notificationEmail" class="form-label">Notification Email</label>
+                                        <input type="email" class="form-control" id="notificationEmail" value="admin@roadsafe.com">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt-3">
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-save me-1"></i>
+                                        Save Settings
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add New Report Modal -->
+        <div class="modal fade" id="addReportModal" tabindex="-1" aria-labelledby="addReportModalLabel" aria-hidden="true">
+          <div class="modal-dialog">
+            <div class="modal-content">
+              <form id="addReportForm">
+                <div class="modal-header">
+                  <h5 class="modal-title" id="addReportModalLabel">Add New Report</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                  <div class="mb-3">
+                    <label for="reportType" class="form-label">Type</label>
+                    <input type="text" class="form-control" id="reportType" required>
+                  </div>
+                  <div class="mb-3">
+                    <label for="reportLocation" class="form-label">Location</label>
+                    <input type="text" class="form-control" id="reportLocation" required>
+                  </div>
+                  <div class="mb-3">
+                    <label for="reporterEmail" class="form-label">Reported By</label>
+                    <input type="email" class="form-control" id="reporterEmail" required>
+                  </div>
+                </div>
+                <div class="modal-footer">
+                  <button type="submit" class="btn btn-primary">Add Report</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add User Modal -->
+        <div class="modal fade" id="addUserModal" tabindex="-1" aria-labelledby="addUserModalLabel" aria-hidden="true">
+          <div class="modal-dialog">
+            <div class="modal-content">
+              <form id="addUserForm">
+                <div class="modal-header">
+                  <h5 class="modal-title" id="addUserModalLabel">Add User</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                  <div class="mb-3">
+                    <label for="userName" class="form-label">Name</label>
+                    <input type="text" class="form-control" id="userName" required>
+                  </div>
+                  <div class="mb-3">
+                    <label for="userEmail" class="form-label">Email</label>
+                    <input type="email" class="form-control" id="userEmail" required>
+                  </div>
+                  <div class="mb-3">
+                    <label for="userRole" class="form-label">Role</label>
+                    <select class="form-select" id="userRole" required>
+                      <option value="Admin">Admin</option>
+                      <option value="Moderator">Moderator</option>
+                      <option value="User">User</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="modal-footer">
+                  <button type="submit" class="btn btn-primary">Add User</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bi bi-clock-history me-2"></i>
+                            Recent Activity
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="list-group">
+                            <!-- Recent activity items will be injected here by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    
+    <!-- Main JavaScript -->
+    <script>
+        // Sidebar Toggle
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.toggle('active');
+            document.getElementById('main-content').classList.toggle('active');
+        });
+
+        // Smooth scroll for sidebar links
+        document.querySelectorAll('.sidebar-menu a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                const href = this.getAttribute('href');
+                if (href && href.startsWith('#')) {
+                    e.preventDefault();
+                    const section = document.querySelector(href);
+                    if (section) {
+                        section.scrollIntoView({ behavior: 'smooth' });
+                    }
+                    // Close sidebar on mobile
+                    if (window.innerWidth < 993) {
+                        document.getElementById('sidebar').classList.remove('active');
+                        document.getElementById('main-content').classList.remove('active');
+                    }
+                }
+            });
+        });
+
+        // Show Add Report Modal
+        document.querySelectorAll('.btn-primary').forEach(btn => {
+            if (btn.textContent.includes('Add New')) {
+                btn.addEventListener('click', function() {
+                    new bootstrap.Modal(document.getElementById('addReportModal')).show();
+                });
+            }
+            if (btn.textContent.includes('Add User')) {
+                btn.addEventListener('click', function() {
+                    new bootstrap.Modal(document.getElementById('addUserModal')).show();
+                });
+            }
+        });
+
+        // Add Report Form Handler
+        document.getElementById('addReportForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            alert('New report added (demo only).');
+            bootstrap.Modal.getInstance(document.getElementById('addReportModal')).hide();
+        });
+
+        // Add User Form Handler
+        document.getElementById('addUserForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            alert('New user added (demo only).');
+            bootstrap.Modal.getInstance(document.getElementById('addUserModal')).hide();
+        });
+
+        // Table action buttons
+        document.querySelectorAll('.btn-action').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const label = btn.getAttribute('aria-label');
+                alert(label + ' (demo only)');
+            });
+        });
+
+        // Pagination
+        document.querySelectorAll('.pagination .page-link').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                alert('Pagination clicked (demo only)');
+            });
+        });
+
+        // Logout link
+        document.querySelector('a[href="#logout"]').addEventListener('click', function(e) {
+            e.preventDefault();
+            alert('Logged out (demo only)');
+        });
+
+        // Responsive table scroll (Bootstrap handles this, but ensure .table-responsive is present)
+
+        // Initialize Reports Chart
+        const reportsCtx = document.getElementById('reportsChart').getContext('2d');
+        const reportsChart = new Chart(reportsCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Potholes', 'Flooding', 'Construction', 'Accidents', 'Debris', 'Other'],
+                datasets: [{
+                    data: [45, 20, 15, 10, 5, 5],
+                    backgroundColor: [
+                        '#ef233c',
+                        '#ffbe0b',
+                        '#38b000',
+                        '#4361ee',
+                        '#6c757d',
+                        '#adb5bd'
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right'
+                    }
+                }
+            }
+        });
+
+        // Initialize Activity Chart
+        const activityCtx = document.getElementById('activityChart').getContext('2d');
+        const activityChart = new Chart(activityCtx, {
+            type: 'line',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                datasets: [
+                    {
+                        label: 'Reports Submitted',
+                        data: [120, 190, 170, 210, 230, 250],
+                        borderColor: '#4361ee',
+                        backgroundColor: 'rgba(67, 97, 238, 0.1)',
+                        tension: 0.3,
+                        fill: true
+                    },
+                    {
+                        label: 'Issues Resolved',
+                        data: [80, 120, 140, 160, 180, 200],
+                        borderColor: '#38b000',
+                        backgroundColor: 'rgba(56, 176, 0, 0.1)',
+                        tension: 0.3,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+        // Initialize Leaflet Map
+        document.addEventListener('DOMContentLoaded', function() {
+            if (document.getElementById('map')) {
+                var map = L.map('map').setView([-1.286389, 36.817223], 12); // Nairobi center
+
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap contributors'
+                }).addTo(map);
+
+                // Example marker
+                L.marker([-1.286389, 36.817223]).addTo(map)
+                    .bindPopup('Nairobi Center')
+                    .openPopup();
+            }
+        });
+
+        // Form submission handler
+        document.querySelector('#settings form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            alert('Settings saved successfully!');
+        });
+
+        // --- Recent Activity ---
+function renderRecentActivity() {
+    const container = document.querySelector('.list-group');
+    container.innerHTML = '';
+    allReports.slice(-5).reverse().forEach(report => {
+        container.innerHTML += `
+        <a href="#" class="list-group-item list-group-item-action">
+            <div class="d-flex w-100 justify-content-between">
+                <h6 class="mb-1">${report.title}</h6>
+                <small class="text-muted">${report.time || ''}</small>
+            </div>
+            <p class="mb-1">${report.description || ''}</p>
+            <small class="text-muted">Reported by ${report.user || 'Anonymous'}</small>
+        </a>
+        `;
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() { });
+    // --- Load reports from localStorage ---
+    let reports = [];
+    try {
+        reports = JSON.parse(localStorage.getItem('roadsafe_reports')) || [];
+    } catch (e) {
+        reports = [];
+    }
+
+    // --- User Management: Build users from reports ---
+    function getUsersFromReports() {
+        const usersMap = {};
+        reports.forEach(r => {
+            const email = r.user || 'Anonymous';
+            if (!usersMap[email]) {
+                usersMap[email] = {
+                    name: email.split('@')[0] || email,
+                    email: email,
+                    role: 'User',
+                    status: 'Active',
+                    joined: r.time || '',
+                    reports: 1
+                };
+            } else {
+                usersMap[email].reports += 1;
+            }
+        });
+        return Object.values(usersMap);
+    }
+
+    function renderUsersTable() {
+        const tbody = document.querySelector('#users table tbody');
+        const users = getUsersFromReports();
+        tbody.innerHTML = '';
+        if (users.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">No users found.</td></tr>`;
+            return;
+        }
+        users.forEach((u, i) => {
+            tbody.innerHTML += `
+            <tr>
+                <td>#USR-${String(i+1).padStart(4, '0')}</td>
+                <td>${u.name}</td>
+                <td>${u.email}</td>
+                <td>${u.role}</td>
+                <td><span class="badge bg-success">${u.status}</span></td>
+                <td>${u.joined}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary btn-action" aria-label="Edit" data-index="${i}"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger btn-action" aria-label="Delete" data-index="${i}"><i class="bi bi-trash"></i></button>
+                </td>
+            </tr>
+            `;
+        });
+    }
+
+    // --- Make User Table Buttons Responsive ---
+    document.querySelector('#users').addEventListener('click', function(e) {
+        if (e.target.closest('.btn-action')) {
+            const btn = e.target.closest('.btn-action');
+            const label = btn.getAttribute('aria-label');
+            if (label === 'Edit') {
+                alert('Edit user (demo only)');
+            } else if (label === 'Delete') {
+                alert('Delete user (demo only)');
+            }
+        }
+    });
+
+    // --- Reports Table ---
+    function renderReportsTable() {
+        const tbody = document.querySelector('#reports table tbody');
+        tbody.innerHTML = '';
+        if (reports.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">No reports found.</td></tr>`;
+            return;
+        }
+        reports.slice().reverse().forEach((r, i) => {
+            let sevBadge = `<span class="badge bg-success"><span class="status-indicator status-resolved"></span>Good</span>`;
+            if (r.severity === 'high') sevBadge = `<span class="badge bg-danger"><span class="status-indicator status-critical"></span>Critical</span>`;
+            else if (r.severity === 'medium') sevBadge = `<span class="badge bg-warning text-dark"><span class="status-indicator status-pending"></span>Moderate</span>`;
+
+            let status = r.status || 'Pending';
+            let statusBadge = `<span class="badge bg-warning text-dark"><span class="status-indicator status-pending"></span>Pending</span>`;
+            if (status.toLowerCase() === 'resolved') statusBadge = `<span class="badge bg-success"><span class="status-indicator status-resolved"></span>Resolved</span>`;
+            else if (status.toLowerCase() === 'critical') statusBadge = `<span class="badge bg-danger"><span class="status-indicator status-critical"></span>Critical</span>`;
+
+            tbody.innerHTML += `
+            <tr>
+                <td>#RPT-${r.id || (reports.length - i)}</td>
+                <td>${r.type ? r.type.charAt(0).toUpperCase() + r.type.slice(1) : ''}</td>
+                <td>${r.location || ''}</td>
+                <td>${statusBadge}</td>
+                <td>${r.user || 'Anonymous'}</td>
+                <td>${r.time || ''}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary btn-action" aria-label="View" data-index="${reports.length - 1 - i}"><i class="bi bi-eye"></i></button>
+                    <button class="btn btn-sm btn-outline-success btn-action" aria-label="Mark as Resolved" data-index="${reports.length - 1 - i}"><i class="bi bi-check"></i></button>
+                    <button class="btn btn-sm btn-outline-danger btn-action" aria-label="Delete" data-index="${reports.length - 1 - i}"><i class="bi bi-trash"></i></button>
+                </td>
+            </tr>
+            `;
+        });
+    }
+
+    document.querySelector('#reports').addEventListener('click', function(e) {
+        if (e.target.closest('.btn-action')) {
+            const btn = e.target.closest('.btn-action');
+            const index = parseInt(btn.getAttribute('data-index'));
+            const label = btn.getAttribute('aria-label');
+            if (label === 'View') {
+                alert(`Report Details:\n\nType: ${reports[index].type}\nLocation: ${reports[index].location}\nDescription: ${reports[index].description || ''}`);
+            } else if (label === 'Mark as Resolved') {
+                reports[index].status = 'Resolved';
+                localStorage.setItem('roadsafe_reports', JSON.stringify(reports));
+                renderReportsTable();
+                updateStats();
+                updateCharts();
+            } else if (label === 'Delete') {
+                if (confirm('Are you sure you want to delete this report?')) {
+                    reports.splice(index, 1);
+                    localStorage.setItem('roadsafe_reports', JSON.stringify(reports));
+                    renderReportsTable();
+                    updateStats();
+                    updateCharts();
+                    renderUsersTable();
+                }
+            }
+        }
+    });
+
+    // --- Dashboard Stats ---
+    function updateStats() {
+        const total = reports.length;
+        const resolved = reports.filter(r => (r.status || '').toLowerCase() === 'resolved').length;
+        const critical = reports.filter(r => (r.severity || '') === 'high').length;
+        document.querySelector('#dashboard .card:nth-child(1) h3').textContent = total;
+        document.querySelector('#dashboard .card:nth-child(3) h3').textContent = resolved;
+        document.querySelector('#dashboard .card:nth-child(4) h3').textContent = critical;
+    }
+
+    // --- Charts ---
+    function updateCharts() {
+        // Reports by Type
+        const typeCounts = {};
+        reports.forEach(r => {
+            typeCounts[r.type] = (typeCounts[r.type] || 0) + 1;
+        });
+        reportsChart.data.labels = Object.keys(typeCounts).length ? Object.keys(typeCounts) : ['Other'];
+        reportsChart.data.datasets[0].data = Object.values(typeCounts).length ? Object.values(typeCounts) : [0];
+        reportsChart.update();
+
+        // Monthly Activity (simulate by month from report times)
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const submitted = Array(12).fill(0);
+        const resolved = Array(12).fill(0);
+        reports.forEach(r => {
+            let d = new Date(r.time);
+            let m = d.getMonth();
+            submitted[m]++;
+            if ((r.status || '').toLowerCase() === 'resolved') resolved[m]++;
+        });
+        activityChart.data.labels = months;
+        activityChart.data.datasets[0].data = submitted;
+        activityChart.data.datasets[1].data = resolved;
+        activityChart.update();
+    }
+
+    // --- Initial Render ---
+    renderReportsTable();
+    renderUsersTable();
+    updateStats();
+    updateCharts();
+    renderRecentActivity();
+
+    // --- Add Report Modal Handler ---
+    document.getElementById('addReportForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const type = document.getElementById('reportType').value || 'other';
+        const location = document.getElementById('reportLocation').value || '';
+        const user = document.getElementById('reporterEmail').value || 'Anonymous';
+        const now = new Date();
+        const time = now.toLocaleString();
+        reports.push({
+            id: reports.length + 1,
+            type,
+            severity: 'medium',
+            status: 'Pending',
+            location,
+            user,
+            time,
+            description: ''
+        });
+        localStorage.setItem('roadsafe_reports', JSON.stringify(reports));
+        renderReportsTable();
+        renderUsersTable();
+        updateStats();
+        updateCharts();
+        bootstrap.Modal.getInstance(document.getElementById('addReportModal')).hide();
+        this.reset();
+    });
+
+    // --- Add User Modal Handler (demo only) ---
+    document.getElementById('addUserForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        alert('New user added (demo only).');
+        bootstrap.Modal.getInstance(document.getElementById('addUserModal')).hide();
+    });
+
+    let reportMarkers = [];
+
+function clearReportMarkers() {
+    reportMarkers.forEach(m => map.removeLayer(m));
+    reportMarkers = [];
+}
+
+function showFilteredMarkers(filterType) {
+    clearReportMarkers();
+    allReports.forEach(report => {
+        if (!filterType || report.type === filterType) {
+            let color;
+            if (report.severity === 'high') color = '#ef233c';
+            else if (report.severity === 'medium') color = '#ffbe0b';
+            else color = '#38b000';
+
+            const coords = report.location.split(',').map(Number);
+            if (coords.length === 2 && !isNaN(coords[0]) && !isNaN(coords[1])) {
+                const marker = L.circleMarker(coords, {
+                    radius: 10,
+                    fillColor: color,
+                    color: '#000',
+                    weight: 1,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                }).bindPopup(`<b>${report.title}</b><br>${report.description || ''}<br><b>Severity:</b> ${report.severity}`);
+                marker.addTo(map);
+                reportMarkers.push(marker);
+            }
+        }
+    });
+}
+
+// Example filter dropdown (add to your HTML if not present)
+const filterSelect = document.createElement('select');
+filterSelect.className = 'form-select mb-2';
+filterSelect.innerHTML = `
+    <option value="">Show All</option>
+    <option value="pothole">Pothole</option>
+    <option value="flooding">Flooding</option>
+    <option value="crack">Crack</option>
+    <option value="construction">Construction</option>
+    <option value="accident">Accident</option>
+    <option value="debris">Debris</option>
+    <option value="signage">Signage</option>
+    <option value="other">Other</option>
+`;
+document.querySelector('.card-header').appendChild(filterSelect);
+
+filterSelect.addEventListener('change', function() {
+    showFilteredMarkers(this.value);
+});
+
+// On page load, hide all report markers
+clearReportMarkers();
+
+function renderIssueDistribution() {
+    // Count types
+    const typeCounts = {};
+    allReports.forEach(r => {
+        typeCounts[r.type] = (typeCounts[r.type] || 0) + 1;
+    });
+    const total = allReports.length;
+    // Update the DOM for each type
+    const distItems = [
+        { type: 'pothole', selector: '.issue-dist-item .text-danger .fw-bold' },
+        { type: 'flooding', selector: '.issue-dist-item .text-warning .fw-bold' },
+        { type: 'construction', selector: '.issue-dist-item .text-success .fw-bold' },
+        { type: 'crack', selector: '.issue-dist-item .text-primary .fw-bold' },
+        { type: 'other', selector: '.issue-dist-item .text-secondary .fw-bold' }
+    ];
+    distItems.forEach(item => {
+        const percent = total ? Math.round((typeCounts[item.type] || 0) / total * 100) : 0;
+        const el = document.querySelector(item.selector);
+        if (el) el.textContent = percent + '%';
+    });
+
+    // Update the "most reported issue" label
+    let mostType = 'None';
+    let mostCount = 0;
+    Object.entries(typeCounts).forEach(([type, count]) => {
+        if (count > mostCount) {
+            mostType = type.charAt(0).toUpperCase() + type.slice(1);
+            mostCount = count;
+        }
+    });
+    document.querySelector('.card-body small.text-muted').innerHTML =
+        `<i class="bi bi-info-circle me-1"></i>${mostType} are the most reported issue`;
+}
+        // Add this inside your main <script> block, after DOMContentLoaded
+const adminUser = JSON.parse(localStorage.getItem('roadsafe_user')) || { username: 'Pius Kathuri', email: 'pius@example.com' };
+document.getElementById('adminProfileName').textContent = adminUser.username || 'Pius Kathuri';
+document.getElementById('adminProfileEmail').textContent = adminUser.email || 'pius@example.com';
+
+document.getElementById('adminLogoutBtn').addEventListener('click', function(e) {
+    e.preventDefault();
+    localStorage.removeItem('roadsafe_user');
+    window.location.href = 'signup.html'; // or your login page
+});
+    </script>
+</body>
+</html>
